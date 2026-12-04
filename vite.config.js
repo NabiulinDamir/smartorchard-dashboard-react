@@ -1,6 +1,7 @@
 ﻿import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
+// Verified build configuration for SmartOrchard dashboard
 export default defineConfig({
   plugins: [react()],
   base: './',
