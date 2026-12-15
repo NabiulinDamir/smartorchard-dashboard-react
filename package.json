@@ -1,21 +1,23 @@
-﻿{
+{
   "name": "smartorchard-dashboard-react",
+  "version": "1.0.0",
   "private": true,
-  "version": "0.1.0",
   "type": "module",
-  "description": "React дэшборд SmartOrchard — начальная стадия разработки",
+  "description": "React JS версия макета веб дэшборда SmartOrchard с локальными моками",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test"
   },
+  "engines": { "node": ">=22.12.0" },
   "dependencies": {
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "lucide-react": "1.64.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^6.1.2",
-    "vite": "^8.3.6"
+    "@vitejs/plugin-react": "6.1.2",
+    "vite": "8.3.5"
   }
 }

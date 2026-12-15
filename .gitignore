@@ -1,6 +1,7 @@
-﻿node_modules/
+node_modules/
 .pnpm-store/
 dist/
+.idea/
 .DS_Store
 *.local
 *.log
