@@ -1,0 +1,17 @@
+# Полный стек SmartOrchard: PostgreSQL, API, ИИ-сервис и дэшборд за nginx.
+# Файлы бэкенда не изменяются — его compose подключается через include.
+# Запуск: docker compose up -d --build, затем docker compose run --rm migrate.
+name: smartorchard
+
+include:
+  - path: ../SmartOrchardBackend/compose.yaml
+
+services:
+  web:
+    build: .
+    container_name: smartorchard-web
+    ports:
+      - "${WEB_PORT:-8081}:80"
+    depends_on:
+      - api
+    restart: unless-stopped
