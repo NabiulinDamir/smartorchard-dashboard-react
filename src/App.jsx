@@ -1,10 +1,17 @@
-﻿import Layout from './components/Layout.jsx';
-import OverviewPage from './pages/OverviewPage.jsx';
+import { OrchardProvider, useOrchard } from './state/OrchardContext.jsx';
+import Layout from './components/Layout.jsx';
+import DialogHost from './dialogs/DialogHost.jsx';
+import { OverviewPage, BoardPage, GardensPage, CropsPage, ObservationsPage } from './pages/GardenPages.jsx';
+import RegistryPage from './pages/RegistryPage.jsx';
+import QrPage from './pages/QrPage.jsx';
+import AnalyticsPage from './pages/AnalyticsPage.jsx';
+import IrrigationPage from './pages/IrrigationPage.jsx';
+import FinancePage from './pages/FinancePage.jsx';
 
-export default function App() {
-  return (
-    <Layout>
-      <OverviewPage />
-    </Layout>
-  );
+const screens = { overview: OverviewPage, board: BoardPage, gardens: GardensPage, crops: CropsPage,
+  observations: ObservationsPage, registry: RegistryPage, qr: QrPage, analytics: AnalyticsPage, irrigation: IrrigationPage, finance: FinancePage };
+function Dashboard() {
+  const { ui, garden } = useOrchard(), Page = screens[ui.page] || OverviewPage;
+  return <><Layout><Page key={garden.id} /></Layout><DialogHost /></>;
 }
+export default function App() { return <OrchardProvider><Dashboard /></OrchardProvider>; }
