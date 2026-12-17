@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useOrchard } from '../state/OrchardContext.jsx';
 import { DEMO_DATE } from '../domain/constants.js';
-import { estimate, fmt, makeGarden } from '../domain/numbers.js';
+import { estimate, fmt, makeGarden, uid } from '../domain/numbers.js';
 import { Field, FormError } from '../components/UI.jsx';
 import Icon from '../components/Icon.jsx';
 import FormActions from './FormActions.jsx';
@@ -13,17 +13,22 @@ export default function GardenForm({ modal, onCancel }) {
   const places = Number(placesText), rows = calculation && places > 0 ? Math.ceil(calculation.count / places) : 0;
   const layout = calculation?.count >= 1 && calculation.count <= 10000 && Number.isInteger(places) && places > 0 && places <= Math.min(100, calculation.count) && rows <= 100;
   function field(key, value) { setDraft(previous => ({ ...previous, [key]: value, ...(key === 'places' ? { placesManual: true } : {}) })); setError(''); }
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
     if (!draft.name.trim()) return setError('Укажите название сада.');
     if (!calculation) return setError('Укажите положительную площадь, до четырех знаков после запятой.');
     if (calculation.count < 1 || calculation.count > 10000) return setError('Расчет должен дать от 1 до 10 000 деревьев.');
     if (!layout) return setError('Задайте от 1 до 100 мест в полном ряду и не больше 100 рядов.');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.plantingDate) || draft.plantingDate > DEMO_DATE) return setError('Укажите дату посадки не позже 29 октября 2026.');
-    const garden = makeGarden({ name: draft.name.trim(), crop, area: draft.areaHa.replace(',', '.'), places, plantingDate: draft.plantingDate });
-    if (!C.mutate(next => { next.gardens.push(garden); next.currentGarden = garden.id; })) return setError('Не удалось сохранить сад в браузере.');
+    const area = draft.areaHa.replace(',', '.'), name = draft.name.trim(), count = calculation.count;
+    // Деревья сада создает бэкенд; локальный объект нужен для моков и для сообщения об успехе.
+    const garden = { id: uid(), name, cropId: draft.cropId, areaHa: area, places, rows, initialCount: count, plantingDate: draft.plantingDate, finance: { revenue: 0, annualRevenue: 0, annualCosts: 0 }, trees: [] };
+    if (!await C.submit(() => C.repo.createGarden(garden), next => {
+      const mock = makeGarden({ name, crop, area, places, plantingDate: draft.plantingDate });
+      next.gardens.push(mock); next.currentGarden = mock.id;
+    }, 'Не удалось создать сад.')) return setError('Сад не создан. Проверьте площадь и число мест в ряду.');
     C.setUi(previous => ({ ...previous, modal: null, selected: null, selection: [], filter: 'all', query: '', rowPage: 0, colPage: 0, regPage: 0, boardMode: 'health' }));
-    C.navigate('overview'); C.toast(`Создан сад · ${fmt(garden.trees.length)} деревьев.`);
+    C.navigate('overview'); C.toast(`Создан сад · ${fmt(count)} деревьев.`);
   }
   return <form data-form="garden" onSubmit={submit} noValidate>
     <Field name="name" label="Название сада" value={draft.name} maxLength={80} placeholder="Например, Южный сад" onChange={value => field('name', value)} />

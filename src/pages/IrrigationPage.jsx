@@ -6,7 +6,7 @@ import OrchardBoard from '../components/OrchardBoard.jsx';
 export default function IrrigationPage() {
   const C = useOrchard();
   function addSchedule() { if (!C.zones.length) { C.openModal('zone'); C.toast('Сначала создайте зону из клеток.'); } else C.openModal('schedule'); }
-  function removeSchedule(id) { if (C.mutate(next => { next.schedules = next.schedules.filter(item => item.id !== id); })) C.toast('Интервал удален.'); }
+  async function removeSchedule(id) { if (await C.submit(() => C.repo.deleteSchedule(id), next => { next.schedules = next.schedules.filter(item => item.id !== id); }, 'Не удалось удалить интервал.')) C.toast('Интервал удален.'); }
   return <><Heading title="Автополив" action={<Button icon="plus" data-action="new-schedule" onClick={addSchedule}>Новый интервал</Button>}>{C.garden.name} · зоны из отдельных деревьев</Heading>
     <InfoNote>Выполнение имитируется. Индикация соответствует выбранному времени, без подключения оборудования.</InfoNote>
     <div className="content-grid"><div><OrchardBoard /><section className="card section-gap"><CardHeader title="Интервалы полива" action={<label className="field preview-time">Предпросмотр на время<input type="datetime-local" value={C.ui.previewAt} data-input="preview-time" onChange={event => event.target.value && C.setUi(previous => ({ ...previous, previewAt: event.target.value }))} /></label>} />

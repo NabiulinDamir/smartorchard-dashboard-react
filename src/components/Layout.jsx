@@ -22,12 +22,12 @@ export default function Layout({ children }) {
           <Icon name={icon} />{name}{id === 'observations' && <span className="nav-count">{observations.length}</span>}
         </button>)}
       </nav><div className="sidebar-footer"><a className="mobile-link" href={MOBILE_URL} target="_blank" rel="noreferrer"><Icon name="smartphone" />Мобильный макет<Icon name="arrow-up-right" /></a>
-        <div className="demo-note">Демонстрационный макет<br />Изменения сохраняются в этом браузере</div>
+        <div className="demo-note">{C.source === 'api' ? <>Данные сервера SmartOrchard<br />API /v1 · PostgreSQL</> : <>Демонстрационный макет<br />Изменения сохраняются в этом браузере</>}</div>
         <div className="profile"><span className="avatar">ЕС</span><span><strong>Елена Соколова</strong><small>Агроном</small></span></div>
       </div></aside>
     {ui.mobileMenu && <button type="button" className="menu-backdrop" aria-label="Закрыть меню" onClick={() => setUi(previous => ({ ...previous, mobileMenu: false }))} />}
     <div className="workspace"><header className="topbar"><div className="breadcrumb"><button type="button" className="menu-toggle" aria-label="Открыть меню" onClick={() => setUi(previous => ({ ...previous, mobileMenu: !previous.mobileMenu }))}><Icon name="menu" /></button>SmartOrchard<Icon name="chevron-right" /><b>{pageNames[ui.page]}</b></div>
-      <div className="top-actions"><label className="search"><Icon name="search" /><input id="global-search" ref={search} value={ui.query} onChange={event => searchTree(event.target.value)} placeholder="Найти дерево…" aria-label="Поиск дерева" /><span className="key-hint">Ctrl K</span></label><span className="top-date">29 октября 2026</span><span className="demo-pill">ДЕМО</span></div>
+      <div className="top-actions"><label className="search"><Icon name="search" /><input id="global-search" ref={search} value={ui.query} onChange={event => searchTree(event.target.value)} placeholder="Найти дерево…" aria-label="Поиск дерева" /><span className="key-hint">Ctrl K</span></label><span className="top-date">29 октября 2026</span><span className="demo-pill">{C.source === 'api' ? 'API' : 'ДЕМО'}</span></div>
     </header><main id="main" tabIndex={-1} className="main">{children}</main></div>
     {C.message && <div id="toast" role="status">{C.message}</div>}
   </>;

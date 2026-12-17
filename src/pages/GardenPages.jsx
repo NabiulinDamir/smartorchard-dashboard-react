@@ -29,7 +29,7 @@ export function GardensPage() {
   return <><Heading title="Мои сады" picker={false} action={<Button icon="plus" data-action="new-garden" onClick={() => C.openModal('garden')}>Создать сад</Button>}>Реестр участков и структура посадок</Heading>
     <div className="garden-cards">{C.data.gardens.map(garden => {
       const crop = C.data.crops.find(crop => crop.id === garden.cropId);
-      return <section className="card garden-card" key={garden.id}><div className="garden-art" /><h2>{garden.name}</h2><small>{crop.name}{crop.variety && ' · ' + crop.variety}</small><div className="garden-details"><Detail label="Площадь">{fmt(Number(garden.areaHa), 4)} га</Detail><Detail label="Деревьев">{fmt(garden.trees.length)}</Detail><Detail label="Схема посадки">{crop.row} × {crop.tree} м</Detail><Detail label="Структура">{garden.rows} ряда · до {garden.places} мест</Detail></div>
+      return <section className="card garden-card" key={garden.id}><div className="garden-art" /><h2>{garden.name}</h2><small>{crop.name}{crop.variety && ' · ' + crop.variety}</small><div className="garden-details"><Detail label="Площадь">{fmt(Number(garden.areaHa), 4)} га</Detail><Detail label="Деревьев">{fmt(garden.initialCount)}</Detail><Detail label="Схема посадки">{crop.row} × {crop.tree} м</Detail><Detail label="Структура">{garden.rows} ряда · до {garden.places} мест</Detail></div>
         <Button kind="secondary full" data-open-garden={garden.id} onClick={() => { C.chooseGarden(garden.id); C.navigate('overview'); }}>Открыть сад<Icon name="arrow-up-right" /></Button></section>;
     })}</div>
   </>;

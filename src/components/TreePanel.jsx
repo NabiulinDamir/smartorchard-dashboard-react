@@ -16,14 +16,14 @@ export default function TreePanel({ tree: provided, drawer = false }) {
       <Detail label="Последний осмотр">{record ? date(record.createdAt) : 'Не проводился'}</Detail><Detail label="Зона полива">{zone?.name || 'Без зоны'}</Detail>
     </div><Button icon="qr-code" kind="secondary full" data-action="tree-qr" onClick={() => C.showQR(tree)}>QR-этикетка</Button>
     {!drawer && <div className="passport-link"><button type="button" className="link-btn" data-open-tree={tree.id} onClick={() => C.openModal('tree', { treeId: tree.id })}>Открыть паспорт и историю<Icon name="arrow-up-right" /></button></div>}
-    {!compact && record?.diagnosis && <div className="latest-diagnosis"><div className="sub-row"><span className="eyebrow">Последний осмотр</span>{record.ai && <span className="badge">Демо ИИ</span>}</div><p>{record.diagnosis}</p><button type="button" className="link-btn" data-record={record.id} onClick={() => C.openModal('record', { recordId: record.id })}>Фото и результат<Icon name="chevron-right" /></button></div>}
+    {!compact && record?.diagnosis && <div className="latest-diagnosis"><div className="sub-row"><span className="eyebrow">Последний осмотр</span>{record.ai && <span className="badge">{C.source === 'api' ? 'ИИ' : 'Демо ИИ'}</span>}</div><p>{record.diagnosis}</p><button type="button" className="link-btn" data-record={record.id} onClick={() => C.openModal('record', { recordId: record.id })}>Фото и результат<Icon name="chevron-right" /></button></div>}
   </section>;
 }
 export function RecordRow({ record }) {
   const C = useOrchard(), tree = C.findTree(record.treeId);
   if (!tree) return null;
   return <button type="button" className="inspection-row" data-record={record.id} onClick={() => C.openModal('record', { recordId: record.id })}>
-    <span className="inspection-icon"><Icon name={record.ai ? 'scan-eye' : 'clipboard-check'} /></span><span className="description"><strong>{C.code(tree)} · {record.diagnosis || 'Осмотр дерева'}</strong><small>Ряд {tree.row}, место {tree.place} · {record.ai ? 'Демо ИИ · проверено садоводом' : 'Ручной осмотр'}</small></span>
+    <span className="inspection-icon"><Icon name={record.ai ? 'scan-eye' : 'clipboard-check'} /></span><span className="description"><strong>{C.code(tree)} · {record.diagnosis || 'Осмотр дерева'}</strong><small>Ряд {tree.row}, место {tree.place} · {record.ai ? (C.source === 'api' ? 'ИИ · проверено садоводом' : 'Демо ИИ · проверено садоводом') : 'Ручной осмотр'}</small></span>
     <span className="time">{date(record.createdAt)}<br /><Badge status={record.status} /></span><Icon name="chevron-right" />
   </button>;
 }
