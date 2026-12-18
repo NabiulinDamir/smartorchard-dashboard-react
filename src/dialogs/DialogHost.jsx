@@ -23,8 +23,8 @@ export default function DialogHost() {
   const record = modal?.recordId ? C.observations.find(record => record.id === modal.recordId) : null;
   const recordTree = record && C.findTree(record.treeId);
   const heading = modal && ({ garden: ['Новый сад', 'Площадь и схема посадки определяют число деревьев'], crop: ['Новая культура', 'Культура, сорт и схема посадки'],
-    expense: ['Новая затрата', C.garden.name + ' · фактический расход'], zone: [modal.zoneId ? 'Изменить зону' : 'Новая зона полива', 'Выбирайте отдельные деревья в любых рядах'], schedule: ['Интервал автополива', 'Автоматическое действие для выбранной зоны'],
-    tree: [tree ? C.code(tree) : 'Дерево не найдено', C.garden.name + ' · паспорт растения'], record: [recordTree ? 'Осмотр ' + C.code(recordTree) : 'Осмотр не найден', record ? date(record.createdAt, true) + ' · Елена Соколова' : ''] }[modal.type]);
+    expense: ['Новая затрата', C.garden.name + ' · фактический расход'], zone: [modal.zoneId ? 'Изменить зону' : 'Новая зона полива', 'Выбирайте отдельные деревья в любых рядах'], schedule: ['Интервал автополива', 'Расписание для выбранной зоны'],
+    tree: [tree ? C.code(tree) : 'Дерево не найдено', C.garden.name + ' · паспорт растения'], record: [recordTree ? 'Осмотр ' + C.code(recordTree) : 'Осмотр не найден', record ? date(record.createdAt, true) : ''] }[modal.type]);
   return <dialog id="dialog" ref={ref} className={modal?.type === 'tree' ? 'drawer' : modal?.type === 'zone' ? 'zone-modal' : ''} aria-labelledby="modal-title" onCancel={event => { event.preventDefault(); cancel(); }} onClick={event => {
     if (event.target !== ref.current) return; const rect = ref.current.getBoundingClientRect();
     if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) cancel();

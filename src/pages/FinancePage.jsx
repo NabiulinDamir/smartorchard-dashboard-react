@@ -6,7 +6,8 @@ import { Button, CardHeader, Empty, Field, Heading, InfoNote } from '../componen
 import Icon from '../components/Icon.jsx';
 
 export default function FinancePage() {
-  const C = useOrchard(), [draft, setDraft] = useState(() => Object.fromEntries(Object.entries(C.garden.finance).map(([key, value]) => [key, String(value / 100)])));
+  const C = useOrchard(), [changes, setDraft] = useState({});
+  const draft = { ...Object.fromEntries(Object.entries(C.garden.finance).map(([key, value]) => [key, String(value / 100)])), ...changes };
   const total = C.total, finance = C.garden.finance, remaining = Math.max(0, total - finance.revenue), net = finance.annualRevenue - finance.annualCosts;
   const years = Math.round(remaining / net * 10) / 10;
   const payback = !total ? 'Нет затрат' : !remaining ? 'Затраты покрыты' : net <= 0 ? 'Не окупается' : remaining / net < .1 ? 'Менее 0,1 года' : fmt(years, 1) + ' ' + (Number.isInteger(years) ? noun(years, 'год', 'года', 'лет') : 'года');
@@ -15,7 +16,10 @@ export default function FinancePage() {
     const numbers = Object.entries(draft).map(([key, value]) => [key, fixed(value, 2)]);
     if (numbers.some(([, value]) => value === null || value > 100000000000000n)) return C.toast('Введите неотрицательные суммы с точностью до копеек.');
     const finance = Object.fromEntries(numbers.map(([key, value]) => [key, Number(value)]));
-    if (await C.submit(() => C.repo.updateFinance(finance), next => { next.gardens.find(garden => garden.id === C.garden.id).finance = finance; }, 'Не удалось сохранить сценарий.')) C.toast('Сценарный расчет обновлен.');
+    if (await C.submit(() => C.repo.updateFinance(finance), 'Не удалось сохранить сценарий.')) {
+      setDraft({});
+      C.toast('Сценарный расчет обновлен.');
+    }
   }
   const download = () => exportCSV([['Дата', 'Наименование', 'Категория', 'Количество', 'Единица', 'Цена ₽', 'Сумма ₽'], ...C.costs.map(item => [item.occurredAt, item.title, item.category, item.quantity, item.unit, item.price, (item.cents / 100).toFixed(2)])], 'SmartOrchard-затраты.csv');
   return <><Heading title="Затраты и окупаемость" action={<Button icon="plus" data-action="new-expense" onClick={() => C.openModal('expense')}>Новая затрата</Button>}>{C.garden.name} · расходы с начала учета</Heading><InfoNote>Затраты относятся к саду. Прогноз строится по заданным значениям выручки и годовых расходов.</InfoNote>

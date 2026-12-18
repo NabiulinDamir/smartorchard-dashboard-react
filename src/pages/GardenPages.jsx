@@ -5,6 +5,21 @@ import Icon from '../components/Icon.jsx';
 import OrchardBoard from '../components/OrchardBoard.jsx';
 import TreePanel, { HealthCard, RecordRow } from '../components/TreePanel.jsx';
 
+export function FirstGarden() {
+  const { data, openModal } = useOrchard();
+  const hasCrops = data.crops.length > 0;
+  return <section className="card first-garden">
+    <div className="first-garden-mark"><Icon name="trees" /></div>
+    <h1>Создайте первый сад</h1>
+    <p>{hasCrops
+      ? 'Выберите культуру и укажите площадь участка. По схеме посадки мы рассчитаем число деревьев и рядов.'
+      : 'Сначала добавьте культуру и укажите расстояния между деревьями и рядами. Затем задайте площадь сада.'}</p>
+    {hasCrops
+      ? <Button icon="plus" data-action="new-garden" onClick={() => openModal('garden')}>Создать сад</Button>
+      : <Button icon="plus" data-action="new-crop" onClick={() => openModal('crop', { thenGarden: true })}>Добавить культуру</Button>}
+  </section>;
+}
+
 export function OverviewPage() {
   const C = useOrchard(), { garden, crop, counts } = C, n = garden.trees.length;
   const metrics = [
@@ -13,7 +28,7 @@ export function OverviewPage() {
     ['warning', 'Есть отклонения', counts.warning, 'scan-eye', 'Открыть деревья'],
     ['unknown', 'Не обследовано', counts.unknown, 'circle-dashed', `${fmt((n - counts.unknown) / n * 100, 1)}% деревьев обследовано`],
   ];
-  return <><Heading title={garden.name} action={<Button icon="plus" data-action="new-garden" onClick={() => C.openModal('garden')}>Новый сад</Button>}>{crop.name} · {crop.variety}<span>·</span>{fmt(Number(garden.areaHa), 4)} га<span>·</span>Схема {crop.row} × {crop.tree} м</Heading>
+  return <><Heading title={garden.name} action={<Button icon="plus" data-action="new-garden" onClick={() => C.openModal('garden')}>Новый сад</Button>}>{crop.name}{crop.variety && ` · ${crop.variety}`}<span>·</span>{fmt(Number(garden.areaHa), 4)} га<span>·</span>Схема {crop.row} × {crop.tree} м</Heading>
     <div className="stats">{metrics.map(([status, title, count, icon, foot]) => <button type="button" key={status} className={`stat ${status}`} data-stat-filter={status} onClick={() => C.filterBy(status, true)}><div className="stat-label">{title}<Icon name={icon} /></div><div className="stat-value">{fmt(count)}</div><div className="stat-foot">{status !== 'all' && <i className={`dot ${status}`} />}{foot}</div></button>)}</div>
     <div className="content-grid"><div><OrchardBoard overview /><section className="card section-gap"><CardHeader title="Последние осмотры" action={<button type="button" className="link-btn" onClick={() => C.navigate('observations')}>Все осмотры<Icon name="arrow-up-right" /></button>}>История наблюдений по выбранному саду</CardHeader>
       {C.observations.slice(0, 3).map(record => <RecordRow key={record.id} record={record} />)}{!C.observations.length && <Empty title="Осмотров пока нет" icon="scan-eye">Осмотры добавляются в мобильном приложении.</Empty>}
@@ -37,12 +52,13 @@ export function GardensPage() {
 export function CropsPage() {
   const C = useOrchard();
   return <><Heading title="Культуры" picker={false} action={<Button icon="plus" data-action="new-crop" onClick={() => C.openModal('crop')}>Создать культуру</Button>}>Справочник культур, сортов и схем посадки</Heading>
-    <div className="catalog-list">{C.data.crops.map(crop => <section className="card catalog-card" key={crop.id}><Icon name="sprout" /><h2>{crop.name}</h2><small>{crop.variety || 'Сорт не указан'}</small><div className="catalog-details"><Detail label="Между рядами">{crop.row} м</Detail><Detail label="Между деревьями">{crop.tree} м</Detail><Detail label="Плотность">{fmt(10000 / (Number(crop.row) * Number(crop.tree)), 1)} деревьев/га</Detail></div><p className="hint">Культура и схема выбираются при создании сада.</p></section>)}</div><p className="hint section-gap">Начальные схемы посадки демонстрационные. Каждый сад связан с одним вариантом культуры и сорта.</p>
+    <div className="catalog-list">{C.data.crops.map(crop => <section className="card catalog-card" key={crop.id}><Icon name="sprout" /><h2>{crop.name}</h2><small>{crop.variety || 'Сорт не указан'}</small><div className="catalog-details"><Detail label="Между рядами">{crop.row} м</Detail><Detail label="Между деревьями">{crop.tree} м</Detail><Detail label="Плотность">{fmt(10000 / (Number(crop.row) * Number(crop.tree)), 1)} деревьев/га</Detail></div><p className="hint">Культура и схема выбираются при создании сада.</p></section>)}</div>
+    {!C.data.crops.length && <section className="card"><Empty title="Культур пока нет">Добавьте культуру и укажите расстояния между рядами и деревьями.</Empty></section>}
   </>;
 }
 export function ObservationsPage() {
   const C = useOrchard();
-  return <><Heading title="Осмотры и ИИ">{C.garden.name} · история осмотров и сохраненные результаты</Heading><section className="card"><CardHeader title="История осмотров" action={<span className="badge">{C.observations.length} записей</span>}>Фото, наблюдения и проверенные рекомендации</CardHeader>
+  return <><Heading title="Осмотры и ИИ">{C.garden.name} · история осмотров и сохраненные результаты</Heading><section className="card"><CardHeader title="История осмотров" action={<span className="badge">{C.observations.length} записей</span>}>Фото, наблюдения и рекомендации</CardHeader>
     {C.observations.map(record => <RecordRow key={record.id} record={record} />)}{!C.observations.length && <Empty title="Осмотров пока нет" icon="scan-eye">Фото, диагнозы и рекомендации появятся после сохранения осмотров в мобильном приложении.</Empty>}
   </section></>;
 }

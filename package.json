@@ -3,13 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "React JS версия макета веб дэшборда SmartOrchard с локальными моками",
+  "description": "Панель управления садами SmartOrchard",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test",
-    "seed": "node scripts/seed.mjs"
+    "test": "node --test"
   },
   "engines": { "node": ">=22.12.0" },
   "dependencies": {

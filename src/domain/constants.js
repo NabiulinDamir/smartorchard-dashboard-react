@@ -1,6 +1,3 @@
-export const DEMO_DATE = '2026-10-29';
-export const DEMO_TIME = '2026-10-29T09:41';
-export const MOBILE_URL = 'https://smartorchard-mobile-mockups.secretflea262144.chatgpt.site/';
 export const statuses = { healthy: 'Здорово', warning: 'Есть отклонения', dead: 'Погибло', unknown: 'Не обследовано' };
 export const plural = { healthy: 'Здоровые', warning: 'Есть отклонения', dead: 'Погибшие', unknown: 'Не обследовано' };
 export const categories = ['Посадочный материал', 'Материалы', 'Оборудование', 'Вода и энергия', 'Услуги', 'Другое'];

@@ -1,4 +1,4 @@
-import { api, photoUrl } from './apiClient.js';
+import { api } from './apiClient.js';
 
 // Контракт бэкенда использует UPPER_CASE состояния и числовые цвета зон, дэшборд — нижний регистр и CSS-классы.
 const STATUS = { HEALTHY: 'healthy', WARNING: 'warning', DEAD: 'dead', UNKNOWN: 'unknown' };
@@ -18,9 +18,8 @@ const treeFromApi = tree => ({ id: tree.id, row: tree.row, place: tree.place, st
 const observationFromApi = record => ({
   id: record.id, gardenId: record.garden_id, treeId: record.tree_id, createdAt: record.created_at, status: STATUS[record.status],
   comment: record.comment || '', diagnosis: record.diagnosis || '', recommendations: record.recommendations || '',
-  photoKind: record.photo_path ? 'file' : record.sample_photo ? 'sample' : null, photoPath: record.photo_path,
+  photoPath: record.photo_path,
   ai: record.original_ai ? { diagnosis: record.original_ai.diagnosis, recommendations: record.original_ai.recommendations } : null,
-  edited: false,
 });
 
 const zoneFromApi = zone => ({ id: zone.id, gardenId: zone.garden_id, name: zone.name, color: COLORS[zone.color] || 'one', treeIds: [...zone.tree_ids] });
@@ -30,43 +29,33 @@ const noteFromApi = note => ({ id: note.id, text: note.text, createdAt: note.cre
 
 const expensePayload = expense => ({ title: expense.title, category: expense.category, quantity: expense.quantity, unit: expense.unit, price: expense.price, date: expense.occurredAt });
 
-export const listNotes = (gardenId, treeId) => api.get(`/gardens/${gardenId}/trees/${treeId}/notes`).then(notes => notes.map(noteFromApi));
-
-// Общего списка осмотров по саду в API нет: listObservations привязан к дереву.
-// Читаем пачками ограниченной ширины, чтобы не ставить сотни запросов в одну очередь.
-async function loadObservations(gardenId, trees, width = 16) {
-  const result = [];
-  for (let start = 0; start < trees.length; start += width) {
-    const batch = await Promise.all(trees.slice(start, start + width)
-      .map(tree => api.get(`/gardens/${gardenId}/trees/${tree.id}/observations`).catch(() => [])));
-    result.push(...batch.flat());
+export function mapSnapshot(snapshot) {
+  const notes = new Map();
+  for (const note of snapshot.notes) {
+    if (!notes.has(note.tree_id)) notes.set(note.tree_id, []);
+    notes.get(note.tree_id).push(noteFromApi(note));
   }
-  return result;
-}
-
-export async function loadGardenParts(gardenId) {
-  const [trees, zones, schedules, expenses] = await Promise.all([
-    api.get(`/gardens/${gardenId}/trees`), api.get(`/gardens/${gardenId}/zones`),
-    api.get(`/gardens/${gardenId}/schedules`), api.get(`/gardens/${gardenId}/expenses`),
-  ]);
-  const observations = await loadObservations(gardenId, trees);
+  const gardens = snapshot.gardens.map(garden => ({
+    ...gardenFromApi(garden),
+    trees: snapshot.trees_by_garden[garden.id].map(tree => ({
+      ...treeFromApi(tree), notes: notes.get(tree.id) ?? [],
+    })),
+  }));
+  const selected = snapshot.settings.current_garden_id;
   return {
-    trees: trees.map(treeFromApi), zones: zones.map(zoneFromApi), schedules: schedules.map(scheduleFromApi),
-    expenses: expenses.map(expenseFromApi), observations: observations.map(observationFromApi),
+    crops: snapshot.crops.map(cropFromApi), gardens,
+    currentGarden: gardens.find(g => g.id === selected)?.id ?? gardens[0]?.id ?? null,
+    observations: snapshot.observations.map(observationFromApi),
+    zones: snapshot.zones.map(zoneFromApi), schedules: snapshot.schedules.map(scheduleFromApi),
+    expenses: snapshot.expenses.map(expenseFromApi),
   };
 }
 
-export async function load() {
-  const [crops, gardens, settings] = await Promise.all([api.get('/crops'), api.get('/gardens'), api.get('/settings').catch(() => null)]);
-  const mapped = gardens.map(gardenFromApi);
-  const current = settings?.current_garden_id && mapped.some(garden => garden.id === settings.current_garden_id)
-    ? settings.current_garden_id : mapped[0]?.id ?? null;
-  const parts = current ? await loadGardenParts(current) : { trees: [], zones: [], schedules: [], expenses: [], observations: [] };
-  return {
-    schema: 2, source: 'api', crops: crops.map(cropFromApi),
-    gardens: mapped.map(garden => garden.id === current ? { ...garden, trees: parts.trees } : garden),
-    currentGarden: current, observations: parts.observations, zones: parts.zones, schedules: parts.schedules, expenses: parts.expenses,
-  };
+export async function load(since = null, signal) {
+  const path = since ? `/sync?since=${encodeURIComponent(since)}` : '/sync';
+  const { revision, data } = await api.get(path, signal);
+  if (!revision || (data === null && since !== revision)) throw new Error('Не удалось получить актуальные данные.');
+  return { revision, data: data === null ? null : mapSnapshot(data) };
 }
 
 // Репозиторий пишет на сервер и сразу приводит локальное состояние к ответу сервера.
@@ -74,18 +63,19 @@ export function createRepository({ setData, gardenId }) {
   return {
     async createCrop(crop) {
       const created = await api.post('/crops', {
-        name: crop.name, variety: crop.variety || undefined, row_spacing: crop.row, tree_spacing: crop.tree, prefix: crop.prefix,
+        name: crop.name, variety: crop.variety || undefined, row_spacing: crop.row, tree_spacing: crop.tree,
       });
-      setData(previous => ({ ...previous, crops: [...previous.crops, cropFromApi(created)] }));
+      const saved = cropFromApi(created);
+      setData(previous => ({ ...previous, crops: [...previous.crops, saved] }));
+      return saved;
     },
     async createGarden(garden) {
       const created = await api.post('/gardens', {
         name: garden.name, crop_id: garden.cropId, area_ha: garden.areaHa, planting_date: garden.plantingDate, places_per_row: garden.places,
       });
-      const parts = await loadGardenParts(created.id);
-      await api.patch('/settings', { current_garden_id: created.id }).catch(() => null);
-      setData(previous => ({ ...previous, gardens: [...previous.gardens, { ...gardenFromApi(created), trees: parts.trees }],
-        currentGarden: created.id, zones: parts.zones, schedules: parts.schedules, expenses: parts.expenses, observations: parts.observations }));
+      const trees = await api.get(`/gardens/${created.id}/trees`);
+      setData(previous => ({ ...previous, gardens: [...previous.gardens, { ...gardenFromApi(created), trees: trees.map(treeFromApi) }],
+        currentGarden: created.id }));
     },
     async createExpense(expense) {
       const created = await api.post(`/gardens/${gardenId()}/expenses`, expensePayload(expense));
@@ -122,15 +112,7 @@ export function createRepository({ setData, gardenId }) {
     },
     async chooseGarden(id) {
       await api.patch('/settings', { current_garden_id: id });
-      const parts = await loadGardenParts(id);
-      setData(previous => ({ ...previous, currentGarden: id, ...parts }));
-    },
-    async loadNotes(treeId) {
-      const notes = await listNotes(gardenId(), treeId);
-      setData(previous => ({ ...previous, gardens: previous.gardens.map(garden => garden.id === gardenId()
-        ? { ...garden, trees: garden.trees.map(tree => tree.id === treeId ? { ...tree, notes } : tree) } : garden) }));
+      setData(previous => ({ ...previous, currentGarden: id }));
     },
   };
 }
-
-export { photoUrl };

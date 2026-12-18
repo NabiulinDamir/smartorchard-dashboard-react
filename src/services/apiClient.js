@@ -18,8 +18,10 @@ export class ApiError extends Error {
 async function read(response) {
   if (response.status === 204) return null;
   const text = await response.text();
-  let body = null;
-  try { body = text ? JSON.parse(text) : null; } catch { body = null; }
+  let body;
+  try { body = JSON.parse(text); } catch {
+    throw new ApiError(response.status, 'INVALID_RESPONSE', 'Сервер не вернул данные. Проверьте подключение и повторите попытку.');
+  }
   if (!response.ok) {
     const error = body?.error;
     throw new ApiError(response.status, error?.code || 'REQUEST_FAILED', error?.message || 'Сервер ответил некорректно.');
@@ -27,20 +29,20 @@ async function read(response) {
   return body;
 }
 
-async function send(method, path, body) {
+async function send(method, path, body, signal) {
   const form = body instanceof FormData;
   const headers = form || body === undefined ? {} : { 'Content-Type': 'application/json' };
   let response;
   try {
-    response = await fetch(BASE + path, { method, headers, body: form ? body : body === undefined ? undefined : JSON.stringify(body) });
+    response = await fetch(BASE + path, { method, headers, signal, body: form ? body : body === undefined ? undefined : JSON.stringify(body) });
   } catch {
-    throw new ApiError(0, 'NETWORK', 'Сервер SmartOrchard недоступен. Запустите его: docker compose up -d --build');
+    throw new ApiError(0, 'NETWORK', 'Сервер SmartOrchard недоступен. Проверьте подключение и повторите попытку.');
   }
   return read(response);
 }
 
 export const api = {
-  get: path => send('GET', path),
+  get: (path, signal) => send('GET', path, undefined, signal),
   post: (path, body) => send('POST', path, body),
   patch: (path, body) => send('PATCH', path, body),
   put: (path, body) => send('PUT', path, body),

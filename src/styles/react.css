@@ -1,9 +1,15 @@
-/* React components retain the original prototype's design system. */
 .board-caption{font-size:11px}.water-legend{color:var(--water)}.passport-link{margin-top:15px}
 .garden-details{margin-top:15px}.catalog-details{margin-top:20px}.selection-actions{display:flex;gap:16px}
 .qr-error{margin:0 22px 20px}.preview-time{margin:0;max-width:220px}.financial-value{font-size:25px}
 .long-payback{font-size:26px}.finance-fields{margin-top:22px}.record-photo{margin-top:16px}
-.ai-note{margin-top:15px}.note-empty{margin:18px 0}.note-form{margin-top:18px}
+.record-photo img{max-width:100%;max-height:50vh;border-radius:12px}.note-empty{margin:18px 0}.note-form{margin-top:18px}
+.first-garden,.connection-state .card{padding:clamp(32px,6vw,80px) 24px;text-align:center}
+.first-garden-mark{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 20px;border-radius:20px;background:var(--soft);color:var(--green)}
+.first-garden-mark svg{width:34px;height:34px}
+.first-garden p,.connection-state p{max-width:440px;margin:12px auto 24px;color:var(--muted);line-height:1.7}
+.connection-state{display:grid;place-items:center;min-height:100vh;padding:24px}
+.reset-time{margin:0 22px 12px}
+.top-date:first-child{border-left:0;padding-left:0}
 .form-row .inline-note{align-self:center}.menu-backdrop{display:none}
 main:focus{outline:none}.modal-body .error{margin-top:16px}
 @media(max-width:1000px){.menu-backdrop{display:block;position:fixed;inset:0;background:#192d2255;z-index:25}}

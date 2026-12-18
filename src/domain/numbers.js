@@ -3,9 +3,9 @@ export const pad = value => String(value).padStart(2, '0');
 export const fmt = (value, digits = 0) => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: digits }).format(value);
 export const money = cents => new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100);
 export const date = (value, full = false) => new Intl.DateTimeFormat('ru-RU', {
-  timeZone: 'Asia/Yekaterinburg', day: 'numeric', month: full ? 'long' : 'short',
+  day: 'numeric', month: full ? 'long' : 'short',
   ...(full ? { hour: '2-digit', minute: '2-digit' } : {}),
-}).format(new Date(value));
+}).format(new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? value + 'T00:00:00' : value));
 export const normalize = value => String(value ?? '').normalize('NFC').trim().toLocaleLowerCase('ru').replace(/\s+/g, ' ');
 
 // Scaled integers preserve decimal boundaries: 0.0288 ha / (6 × 4 m) is exactly 12.
@@ -36,19 +36,6 @@ export function sameCrop(a, b) {
 export const overlaps = (a, b) => a.start < b.end && a.end > b.start;
 export const noun = (n, one, few, many) => n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many;
 
-export function makeGarden({ name, crop, area, places, plantingDate, seeded = false }) {
-  const count = estimate(area, crop)?.count;
-  if (!count || count > 10000 || !Number.isInteger(places) || places < 1 || places > Math.min(100, count) || Math.ceil(count / places) > 100) throw new Error('Некорректная структура сада.');
-  return {
-    id: uid(), name, cropId: crop.id, areaHa: area, places, rows: Math.ceil(count / places), initialCount: count, plantingDate,
-    finance: { revenue: 0, annualRevenue: 0, annualCosts: 0 },
-    trees: Array.from({ length: count }, (_, i) => {
-      const order = i * 337 % count;
-      return { id: uid(), row: Math.floor(i / places) + 1, place: i % places + 1,
-        status: seeded ? order < count * .84 ? 'healthy' : order < count * .93 ? 'warning' : order < count * .945 ? 'dead' : 'unknown' : 'unknown', notes: [] };
-    }),
-  };
-}
 export function exportCSV(rows, name) {
   const quote = value => {
     let text = String(value ?? '');

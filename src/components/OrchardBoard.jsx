@@ -37,6 +37,6 @@ export default function OrchardBoard({ overview = false }) {
       <IconButton icon="chevron-left" label="Предыдущие места" disabled={!colPage} onClick={() => step('colPage', -1)} /><IconButton icon="chevron-right" label="Следующие места" disabled={p2 === garden.places} onClick={() => step('colPage', 1)} />
     </div></div><div className="legend">{zoneMode ? C.zones.map(zone => <span key={zone.id}><i className={`zone-swatch ${zone.color}`} />{zone.name} · {zone.treeIds.length}</span>)
       : Object.entries(counts).map(([status, count]) => <span key={status}><i className={`dot ${status}`} />{plural[status]} · {count}</span>)}
-      {!zoneMode && C.zones.some(C.active) && <span className="water-legend"><Icon name="droplets" />Полоса — действует демополив</span>}
+      {!zoneMode && C.zones.some(C.active) && <span className="water-legend"><Icon name="droplets" />Полоса — полив по расписанию</span>}
     </div></section>;
 }
